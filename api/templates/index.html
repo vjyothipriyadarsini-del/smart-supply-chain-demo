@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Supply Chain Demo | Quantum & AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .card {
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 30px;
+        }
+
+        .result-box {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="hero text-center">
+        <h1>Smart E-Commerce Supply Chain Optimization</h1>
+        <p class="lead">Hybrid Quantum-Classical Framework (QC + LSTM + K-Means)</p>
+    </div>
+
+    <div class="container">
+        <div class="row">
+            <!-- QUANTUM OPTIMIZATION -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">1. Quantum Routing (VRP)</div>
+                    <div class="card-body">
+                        <p>Optimizes delivery routes using Quantum-Inspired Simulated Annealing.</p>
+                        <button class="btn btn-primary w-100" onclick="runQuantum()">Run Optimization</button>
+                        <hr>
+                        <div id="quantum-result" class="result-box">Waiting for input...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- K-MEANS CLUSTERING -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-success text-white">2. K-Means Clustering</div>
+                    <div class="card-body">
+                        <p>Groups customers into geographic zones for efficient dispatch.</p>
+                        <label>Clusters (k): <input type="number" id="k-val" value="3" min="2" max="5"
+                                style="width: 50px;"></label>
+                        <button class="btn btn-success w-100 mt-2" onclick="runKMeans()">Cluster Data</button>
+                        <hr>
+                        <div id="kmeans-result" class="result-box">Waiting for input...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LSTM PREDICTION -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">3. LSTM Traffic Prediction</div>
+                    <div class="card-body">
+                        <p>Predicts traffic delays based on time of day using LSTM logic.</p>
+                        <label>Hour (0-23): <input type="number" id="hour-val" value="18" min="0" max="23"
+                                style="width: 50px;"></label>
+                        <button class="btn btn-warning w-100 mt-2" onclick="runLSTM()">Predict Delay</button>
+                        <hr>
+                        <div id="lstm-result" class="result-box">Waiting for input...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISUALIZATION AREA -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">Results Visualization</div>
+                    <div class="card-body">
+                        <canvas id="mainChart" height="100"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function runQuantum() {
+            document.getElementById('quantum-result').innerText = "Running Quantum Simulation...";
+            const res = await fetch('/api/quantum', { method: 'POST' });
+            const data = await res.json();
+            document.getElementById('quantum-result').innerText = `Cost: ${data.cost}\nPath: ${data.path.length} nodes`;
+
+            // Visualize Route
+            drawRoute(data.path);
+        }
+
+        async function runKMeans() {
+            const k = document.getElementById('k-val').value;
+            document.getElementById('kmeans-result').innerText = `Clustering into ${k} zones...`;
+            const res = await fetch('/api/kmeans', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ k: k })
+            });
+            const data = await res.json();
+            document.getElementById('kmeans-result').innerText = `Formed ${data.clusters.length} clusters.`;
+
+            // Visualize Clusters
+            drawClusters(data.clusters);
+        }
+
+        async function runLSTM() {
+            const h = document.getElementById('hour-val').value;
+            document.getElementById('lstm-result').innerText = `Predicting traffic at ${h}:00...`;
+            const res = await fetch('/api/lstm', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hour: h })
+            });
+            const data = await res.json();
+            document.getElementById('lstm-result').innerText = `Traffic Multiplier: ${data.traffic_multiplier}\nStatus: ${data.status}`;
+
+            // Visualize Bar Chart
+            drawBarChart(data.comparison);
+        }
+
+        // --- Chart.js Visualization Helpers ---
+        let chartInstance = null;
+
+        function drawRoute(path) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            const points = path.map(p => ({ x: p.x, y: p.y }));
+
+            chartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Optimized Route',
+                        data: points,
+                        showLine: true,
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.1
+                    }]
+                },
+                options: { scales: { x: { type: 'linear', position: 'bottom' } } }
+            });
+        }
+
+        function drawClusters(clusters) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            const datasets = clusters.map((c, i) => ({
+                label: `Cluster ${c.cluster_id}`,
+                data: c.points.map(p => ({ x: p.x, y: p.y })),
+                backgroundColor: `hsl(${i * 360 / clusters.length}, 70%, 50%)`
+            }));
+
+            chartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets: datasets },
+                options: { scales: { x: { type: 'linear', position: 'bottom' } } }
+            });
+        }
+
+        function drawBarChart(comparison) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Static Routing', 'Predictive (LSTM) Routing'],
+                    datasets: [{
+                        label: 'Estimated Cost Index',
+                        data: [comparison.static_routing_cost_index, comparison.lstm_routing_cost_index],
+                        backgroundColor: ['#ff9999', '#66b3ff']
+                    }]
+                }
+            });
+        }
+    </script>
+
+</body>
+
+</html>
